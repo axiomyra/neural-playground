@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neural Playground by Axiomyra</title>
+<meta name="description" content="A small neural network learns to tell two spirals apart while you watch. It is written from scratch and runs in your browser.">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#26215C;--panel:#3C3489;--ink:#EEEDFE;--soft:#CECBF6;--teal:#5DCAA5;--hot:#FF7D5C;--violet:#7F77DD}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:1.05rem/1.6 "Space Grotesk",system-ui,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 20px 56px}a{color:var(--teal)}
+.brand{display:inline-flex;align-items:center;gap:8px;color:var(--ink);text-decoration:none;min-height:44px}.brand svg{width:30px}
+h1{font:600 clamp(2.2rem,6vw,3.6rem)/1.05 Syne,system-ui,sans-serif;letter-spacing:-.02em;margin:20px 0 10px}h2{font:600 1.4rem/1.2 Syne,system-ui,sans-serif;margin:0 0 8px}
+.lead{max-width:60ch;color:var(--soft);margin:0 0 24px}.demo{display:grid;gap:28px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+@media(max-width:760px){.demo{grid-template-columns:minmax(0,1fr)}}canvas{width:100%;height:auto;display:block;border-radius:14px;background:#1D1949}
+button,input,textarea{font:inherit;border-radius:10px;border:2px solid var(--violet);background:transparent;color:var(--ink);padding:10px 16px;min-height:46px}
+button{cursor:pointer}button.main{background:var(--teal);border-color:var(--teal);color:#1B1745}button:hover{border-color:var(--ink)}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 20px}.big{font:600 2.4rem/1.1 Syne,system-ui,sans-serif;color:var(--teal);margin:0}.big.bad{color:var(--hot)}.small{color:var(--soft);margin:0 0 18px}
+input,textarea{width:100%}label{display:block;margin:0 0 6px}textarea{min-height:220px;font-size:.95rem}ul{padding-left:1.1em;margin:0 0 18px}footer{margin-top:40px;color:var(--soft)}
+</style>
+</head>
+<body>
+<main>
+<a class="brand" href="https://www.axiomyra.workers.dev"><svg viewBox="10 10 80 82" aria-hidden="true"><path d="M16 84 50 18 84 84" fill="none" stroke="#EEEDFE" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><circle cx="50" cy="70" r="10" fill="#5DCAA5"/></svg>axiomyra</a>
+<h1>Neural Playground</h1>
+<p class="lead">A small neural network learns to tell two spirals apart while you watch. It is written from scratch and runs in your browser.</p>
+<div class="demo"><canvas width="720" height="720" role="img" aria-label="Two spirals of dots, with the network's current answer shown as background colour"></canvas><div><div class="row"><button class="main" id="go">Pause</button><button id="new">Start again</button></div><p class="big" id="acc">0%</p><p class="small">right on 1,000 dots it has never seen</p><p class="big" id="step">0</p><p class="small">practice rounds</p><h2>How it works</h2><p>The network sees 300 dots and their colours. After each round it changes its 697 numbers a little so that its next guess is better. The background shows what it would answer at every point.</p></div></div>
+<footer>All data here is made up. The code is free to use under the MIT licence: <a href="https://github.com/axiomyra/neural-playground">see it on GitHub</a>.</footer>
+</main>
+<script src="neural-net.js"></script>
+<script>
+const cv=document.querySelector('canvas'),g=cv?cv.getContext('2d'):null,$=s=>document.querySelector(s),TEAL='#5DCAA5',HOT='#FF7D5C',PALE='#EEEDFE',VIOLET='#7F77DD';
+const {Net,spirals}=NeuralNet;let net,seen,unseen,on=true,seed=1,k=0;
+function reset(){seed++;net=new Net([2,24,24,1],seed);seen=spirals(300,seed);unseen=spirals(1000,seed+100);show()}
+function show(){const N=72,s=720/N;for(let a=0;a<N;a++)for(let b=0;b<N;b++){const v=net.predict((a+.5)/N*2.3-1.15,(b+.5)/N*2.3-1.15),e=Math.abs(v-.5)*2;g.globalAlpha=1;g.fillStyle='#1D1949';g.fillRect(a*s,b*s,s,s);g.globalAlpha=.15+.5*e;g.fillStyle=v>.5?TEAL:HOT;g.fillRect(a*s,b*s,s,s)}g.globalAlpha=1;seen.forEach(([x,y,c])=>{g.beginPath();g.arc((x+1.15)/2.3*720,(y+1.15)/2.3*720,6.5,0,7);g.fillStyle=c?TEAL:HOT;g.fill();g.lineWidth=2.5;g.strokeStyle='#1D1949';g.stroke()});$('#acc').textContent=(net.accuracy(unseen)*100).toFixed(1)+'%';$('#step').textContent=net.steps.toLocaleString('en')}
+$('#go').onclick=()=>{on=!on;$('#go').textContent=on?'Pause':'Continue'};$('#new').onclick=()=>{reset();on=true;$('#go').textContent='Pause'};
+reset();(function loop(){if(on&&net.steps<3000){const t=performance.now();while(performance.now()-t<14)net.train(seen);if(++k%3===0)show()}requestAnimationFrame(loop)})();
+
+</script>
+</body>
+</html>
